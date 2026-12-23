@@ -36,7 +36,7 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3">
-        <!-- GM View Toggle Button -->
+        <!-- GM View Toggle Button (otomatis hilang saat Mode GM aktif) -->
         <button onclick="toggleGmMode()" id="gmBadgeBtn" class="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 transition">
           <i id="gmLockIcon" class="fa-solid fa-chart-line"></i>
           <span id="gmBadgeText">GM View</span>
@@ -641,7 +641,7 @@
     };
 
     // =========================================================================
-    // KONTROL MODE GM VIEW (READ-ONLY DASHBOARD & KPI)
+    // KONTROL MODE GM VIEW (READ-ONLY DASHBOARD & KPI, TANPA TOMBOL EXIT)
     // =========================================================================
     function toggleGmMode() {
       if (isGmMode) {
@@ -671,9 +671,7 @@
 
       if (isGmMode) {
         switchTab('dashboard');
-        gmBtn.classList.replace('bg-slate-800', 'bg-amber-600');
-        gmBtn.classList.replace('text-amber-300', 'text-white');
-        gmText.textContent = 'Exit GM View';
+        gmBtn.classList.add('hidden'); // Sembunyikan tombol Exit GM View sepenuhnya
         adminBtn.classList.add('hidden');
 
         navUnits.classList.add('hidden');
@@ -683,6 +681,7 @@
         quickCard.classList.add('hidden');
         btnViewAll.classList.add('hidden');
       } else {
+        gmBtn.classList.remove('hidden');
         gmBtn.classList.replace('bg-amber-600', 'bg-slate-800');
         gmBtn.classList.replace('text-white', 'text-amber-300');
         gmText.textContent = 'GM View';
