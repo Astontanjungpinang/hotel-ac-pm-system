@@ -36,6 +36,12 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3">
+        <!-- GM View Toggle Button -->
+        <button onclick="toggleGmMode()" id="gmBadgeBtn" class="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 transition">
+          <i id="gmLockIcon" class="fa-solid fa-chart-line"></i>
+          <span id="gmBadgeText">GM View</span>
+        </button>
+
         <!-- Admin IT Lock/Unlock Button -->
         <button onclick="toggleAdminAuth()" id="adminBadgeBtn" class="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
           <i id="adminLockIcon" class="fa-solid fa-lock text-amber-400"></i>
@@ -92,7 +98,7 @@
       </nav>
 
       <!-- Quick Escalation Card -->
-      <div class="mt-4 bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-xl p-4 card-shadow border border-slate-700">
+      <div id="quickEscalationCard" class="mt-4 bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-xl p-4 card-shadow border border-slate-700">
         <div class="flex items-center gap-2 text-amber-400 text-xs font-semibold uppercase mb-1">
           <i class="fa-solid fa-paper-plane"></i> Laporan Manajemen
         </div>
@@ -200,7 +206,7 @@
               <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2">
                 <i class="fa-solid fa-fire text-rose-500"></i> Prioritas Tindakan Teknisi
               </h2>
-              <button onclick="switchTab('units')" class="text-xs text-amber-600 hover:underline font-medium">Lihat Semua</button>
+              <button id="btnViewAllPriority" onclick="switchTab('units')" class="text-xs text-amber-600 hover:underline font-medium">Lihat Semua</button>
             </div>
             <div id="priorityList" class="divide-y divide-slate-100 max-h-72 overflow-y-auto"></div>
           </div>
@@ -611,13 +617,14 @@
     // =========================================================================
     // KONFIGURASI DEFAULT & PIN ADMIN IT
     // =========================================================================
-    const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwxMOEVU0u3CuPXcCdt5AQY1glwAh0z0HPXu2k41p-t5WWQezzI25wQJm34gT9fr7pQYA/exec"; // Tempel URL /exec Google Apps Script Anda di sini
+    const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwxMOEVU0u3CuPXcCdt5AQY1glwAh0z0HPXu2k41p-t5WWQezzI25wQJm34gT9fr7pQYA/exec";
     const DEFAULT_HOTEL_NAME = "Aston Tanjungpinang Hotel (4-Star)";
     const DEFAULT_HOD_EMAIL  = "chief.engineering@grandaurelia.com";
     const DEFAULT_GM_EMAIL   = "gm@grandaurelia.com";
     const DEFAULT_ADMIN_PIN  = "IT2026"; // PIN Default Admin IT
 
     let isAdminIT = false;
+    let isGmMode  = false;
 
     let config = {
       scriptUrl: localStorage.getItem('hvac_script_url') || DEFAULT_SCRIPT_URL,
@@ -632,6 +639,64 @@
       logs: [],
       emails: []
     };
+
+    // =========================================================================
+    // KONTROL MODE GM VIEW (READ-ONLY DASHBOARD & KPI)
+    // =========================================================================
+    function toggleGmMode() {
+      if (isGmMode) {
+        isGmMode = false;
+        applyGmMode();
+        showToast('Keluar dari Mode GM View.');
+      } else {
+        isGmMode = true;
+        isAdminIT = false;
+        applyRoleVisibility();
+        applyGmMode();
+        showToast('Mode General Manager aktif (Dashboard & KPI Read-Only).');
+      }
+    }
+
+    function applyGmMode() {
+      const gmBtn    = document.getElementById('gmBadgeBtn');
+      const gmText   = document.getElementById('gmBadgeText');
+      const adminBtn = document.getElementById('adminBadgeBtn');
+
+      const navUnits    = document.getElementById('nav-units').parentElement;
+      const navLogs     = document.getElementById('nav-logs').parentElement;
+      const navEmail    = document.getElementById('nav-email').parentElement;
+      const navSettings = document.getElementById('nav-settings-item');
+      const quickCard   = document.getElementById('quickEscalationCard');
+      const btnViewAll  = document.getElementById('btnViewAllPriority');
+
+      if (isGmMode) {
+        switchTab('dashboard');
+        gmBtn.classList.replace('bg-slate-800', 'bg-amber-600');
+        gmBtn.classList.replace('text-amber-300', 'text-white');
+        gmText.textContent = 'Exit GM View';
+        adminBtn.classList.add('hidden');
+
+        navUnits.classList.add('hidden');
+        navLogs.classList.add('hidden');
+        navEmail.classList.add('hidden');
+        navSettings.classList.add('hidden');
+        quickCard.classList.add('hidden');
+        btnViewAll.classList.add('hidden');
+      } else {
+        gmBtn.classList.replace('bg-amber-600', 'bg-slate-800');
+        gmBtn.classList.replace('text-white', 'text-amber-300');
+        gmText.textContent = 'GM View';
+        adminBtn.classList.remove('hidden');
+
+        navUnits.classList.remove('hidden');
+        navLogs.classList.remove('hidden');
+        navEmail.classList.remove('hidden');
+        quickCard.classList.remove('hidden');
+        btnViewAll.classList.remove('hidden');
+      }
+
+      renderDashboard();
+    }
 
     // =========================================================================
     // KONTROL HAK AKSES ADMIN IT (HIDE/SHOW EMAIL HOD & BCC GM)
@@ -755,6 +820,14 @@
       document.getElementById('emailCcInput').value = config.gmEmail;
 
       applyRoleVisibility();
+
+      // Cek apakah dibuka lewat link khusus ?mode=gm
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'gm') {
+        isGmMode = true;
+        applyGmMode();
+      }
+
       syncAllData();
     });
 
@@ -922,7 +995,7 @@
             `;
           }).join('');
 
-      // Priority List
+      // Priority List (sembunyikan tombol Kerjakan saat GM View aktif)
       priorityItems.sort((a, b) => a.st.diffDays - b.st.diffDays);
       const prioEl = document.getElementById('priorityList');
       prioEl.innerHTML = priorityItems.length === 0
@@ -936,9 +1009,7 @@
                 </div>
                 <p class="text-xs text-slate-600 mt-0.5">${item.name} • <span class="text-slate-400">${item.location}</span></p>
               </div>
-              <button onclick="openPmModal('${item.id}')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-medium rounded-lg">
-                Kerjakan
-              </button>
+              ${isGmMode ? '' : `<button onclick="openPmModal('${item.id}')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-medium rounded-lg">Kerjakan</button>`}
             </div>
           `).join('');
     }
